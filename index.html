@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071d3b">
+  <meta name="description" content="Практический интерактивный курс Python для тех, кто начинает программировать.">
+  <title>PyLearn — чертёж твоего пути в Python</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body class="dark-theme">
+  <main class="app">
+    <header class="site-header">
+      <a class="brand" href="#" id="brand-home" aria-label="PyLearn — карта курса">
+        <span class="brand-mark"><i></i><i></i></span>
+        <span>py<span class="brand-accent">learn</span></span>
+      </a>
+      <div class="header-actions">
+        <button class="profile-button" id="profile-button" type="button" aria-label="Открыть профиль">
+          <span class="profile-avatar" id="profile-avatar">М</span>
+          <span class="profile-label"><strong id="profile-name">Мой профиль</strong><small>ПРОФИЛЬ</small></span>
+          <span class="profile-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div class="header-progress"><span>ПРОГРЕСС</span><strong id="header-progress-value">0%</strong></div>
+        <div class="progress-track"><span id="header-progress-bar"></span></div>
+        <button class="theme-button" id="theme-button" type="button" aria-label="Включить светлую тему">☀</button>
+      </div>
+    </header>
+
+    <section class="map-screen" id="map-screen">
+      <div class="map-hero">
+        <div class="hero-copy">
+          <span class="eyebrow">ПРОЕКТНАЯ МАСТЕРСКАЯ · PYTHON 01</span>
+          <h1>Чертёж твоего<br><span>пути в Python.</span></h1>
+          <p>От первых строк кода до собственных проектов — изучай Python по понятному плану и отмечай каждый шаг.</p>
+          <button class="primary-button continue-button" id="continue-button" type="button">Начать обучение <span>→</span></button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+          <div class="hero-blueprint-label"><span>PROJECT</span><b>PYTHON / 01</b><span>FOCUS</span><b>LEARN BY BUILDING</b><span>STATUS</span><b>IN PROGRESS</b></div>
+          <div class="hero-code"><span class="hero-code-label">ПЕРВЫЙ ЧЕРТЁЖ · main.py</span><code><b>print</b>(<em>"Привет, мир!"</em>)<br><small>▶</small> Привет, мир!</code></div>
+          <div class="hero-spark spark-one">✳</div><div class="hero-spark spark-two">⌁</div>
+        </div>
+      </div>
+      <div class="map-heading">
+        <div><span class="eyebrow">КАРТА КУРСА</span><h2>Три ступени. Один понятный маршрут.</h2></div>
+        <span class="map-count" id="map-count">0 уроков пройдено</span>
+      </div>
+      <div class="course-stages" id="course-stages"></div>
+    </section>
+
+    <section class="lesson-screen" id="lesson-screen" hidden>
+      <div class="lesson-topbar">
+        <button class="back-button" id="back-to-map" type="button">← <span>К карте курса</span></button>
+        <div class="lesson-location"><span id="stage-label">ОСНОВЫ</span><span class="location-dot">·</span><span id="lesson-position">УРОК 1</span></div>
+        <button class="lesson-next-top" id="next-top" type="button">Следующий урок →</button>
+      </div>
+      <div class="mobile-tabs" role="tablist" aria-label="Вкладки урока">
+        <button class="mobile-tab active" id="mobile-lesson-tab" type="button" role="tab" aria-selected="true">Урок</button>
+        <button class="mobile-tab" id="mobile-code-tab" type="button" role="tab" aria-selected="false">Код и терминал</button>
+      </div>
+      <div class="lesson-workspace">
+        <article class="lesson-column" id="lesson-pane">
+          <div class="lesson-meta"><span class="lesson-number" id="lesson-number">УРОК 01</span><span class="lesson-duration" id="lesson-duration">◷ 7 минут</span></div>
+          <h1 class="lesson-title" id="lesson-title"></h1>
+          <p class="lesson-subtitle" id="lesson-subtitle"></p>
+          <div class="learning-cycle" id="learning-cycle"></div>
+          <div class="lesson-complete">
+            <div class="completion-copy"><span class="completion-check">✓</span><span id="completion-message">Выполни три задания, чтобы завершить урок.</span></div>
+            <button class="finish-button" id="finish-lesson" type="button" disabled>Завершить урок <span>→</span></button>
+          </div>
+        </article>
+        <aside class="practice-column" id="code-pane">
+          <div class="practice-header">
+            <div><span class="eyebrow">ПРАКТИКА</span><h2 id="practice-title">Сначала попробуй сам</h2></div>
+            <span class="runtime-badge"><i></i> Python</span>
+          </div>
+          <div class="task-switcher" id="task-switcher" aria-label="Задания урока"></div>
+          <div class="task-prompt" id="task-prompt"></div>
+          <div class="editor-card">
+            <div class="editor-toolbar">
+              <div class="file-tab"><span>●</span> main.py</div>
+              <div class="editor-tools"><button id="step-button" type="button" title="Выполнить следующий шаг">▷ Шаг</button><button id="reset-code" type="button" title="Сбросить задание">↺</button></div>
+            </div>
+            <div class="editor-wrap">
+              <div class="line-numbers" id="line-numbers" aria-hidden="true">1</div>
+              <textarea id="code-editor" aria-label="Редактор Python" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            </div>
+            <div class="editor-footer">
+              <button class="run-button" id="run-code" type="button"><span>▶</span> Запустить код <kbd>Ctrl ↵</kbd></button>
+              <span class="editor-status" id="runtime-status">Python загрузится при первом запуске</span>
+            </div>
+          </div>
+          <div class="terminal-card">
+            <div class="terminal-heading"><div><span class="terminal-prompt">›_</span><strong>Терминал</strong></div><button id="clear-terminal" type="button">Очистить</button></div>
+            <div class="terminal-output" id="terminal-output" aria-live="polite">Здесь появится результат программы.</div>
+          </div>
+          <section class="step-card" id="step-card" hidden>
+            <div class="step-heading"><div><span class="eyebrow">ПОШАГОВО</span><strong id="step-count">Шаг 0 из 0</strong></div><div class="step-arrows"><button id="step-back" type="button" aria-label="Предыдущий шаг">←</button><button id="step-forward" type="button" aria-label="Следующий шаг">→</button></div></div>
+            <pre class="step-source" id="step-source"></pre>
+            <p class="step-explanation" id="step-explanation"></p>
+            <div class="step-values" id="step-values"></div>
+          </section>
+          <section class="task-feedback" id="task-feedback" hidden aria-live="polite"></section>
+          <section class="hint-box">
+            <div class="hint-icon">✳</div>
+            <div class="hint-content"><strong>Подсказки — по ступеням</strong><p id="hint-text">Сначала попробуй решить задачу сам.</p><div class="hint-actions"><button id="hint-button" type="button">Показать намёк</button><button id="solution-button" type="button">Показать решение</button></div></div>
+          </section>
+          <button class="check-task-button" id="check-task" type="button">Проверить задание <span>✓</span></button>
+        </aside>
+      </div>
+    </section>
+    <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-dialog-title">
+      <div class="profile-dialog-head">
+        <div><span class="eyebrow">ТВОЯ УЧЁБНАЯ СРЕДА</span><h2 id="profile-dialog-title">Профиль ученика</h2></div>
+        <button class="profile-close" id="profile-close" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <p class="profile-note">Профили и прогресс хранятся только в этом браузере. Это локальные профили без пароля и синхронизации между устройствами.</p>
+      <div class="profile-list" id="profile-list" aria-label="Выбери профиль"></div>
+      <form class="profile-create" id="profile-create-form">
+        <label for="profile-create-name">Создать профиль</label>
+        <div><input id="profile-create-name" name="name" type="text" maxlength="32" placeholder="Например, Алекс" autocomplete="off" required><button class="primary-button" type="submit">Создать</button></div>
+      </form>
+    </dialog>
+    <footer class="site-footer"><span>PyLearn</span><span>Учись в своём темпе. Ошибаться можно.</span></footer>
+  </main>
+</body>
+</html>
