@@ -390,6 +390,8 @@ const legacyStorageKey = "pylearn-learning-v3";
 const profilesStorageKey = "pylearn-profiles-v1";
 const activeProfileStorageKey = "pylearn-active-profile-v1";
 const profileProgressPrefix = "pylearn-learning-v4-";
+const playgroundStoragePrefix = "pylearn-playground-v1-";
+const defaultPlaygroundCode = '# Напиши свой код здесь\nprint("Привет, мир!")';
 const themeKey = "pylearn-theme-v4";
 function profileProgressKey(profileId) {
   return `${profileProgressPrefix}${profileId}`;
@@ -428,10 +430,19 @@ let pyodidePromise;
 const $ = (selector) => document.querySelector(selector);
 const mapScreen = $("#map-screen");
 const lessonScreen = $("#lesson-screen");
+const terminalScreen = $("#terminal-screen");
 const editor = $("#code-editor");
 const terminal = $("#terminal-output");
 const status = $("#runtime-status");
 const lineNumbers = $("#line-numbers");
+const playgroundEditor = $("#playground-editor");
+const playgroundOutput = $("#playground-output");
+const playgroundStatus = $("#playground-status");
+const playgroundRunButton = $("#run-playground");
+const completionList = $("#completion-list");
+let completionOptions = [];
+let completionStart = 0;
+let activeCompletionIndex = 0;
 
 function readState() {
   try {
@@ -567,12 +578,36 @@ function renderMap() {
   updateHeaderProgress();
 }
 
+function setPrimaryTab(activeTab) {
+  const courseActive = activeTab === "course";
+  $("#course-tab").classList.toggle("active", courseActive);
+  $("#terminal-tab").classList.toggle("active", !courseActive);
+  $("#course-tab").setAttribute("aria-selected", String(courseActive));
+  $("#terminal-tab").setAttribute("aria-selected", String(!courseActive));
+}
+
+function animateScreen(screen) {
+  screen.classList.remove("screen-enter");
+  requestAnimationFrame(() => {
+    if (!screen.hidden) screen.classList.add("screen-enter");
+  });
+}
+
+function scrollToTop() {
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  window.scrollTo({ top: 0, behavior });
+}
+
 function showMap() {
   lessonScreen.hidden = true;
+  terminalScreen.hidden = true;
   mapScreen.hidden = false;
+  activeLesson = null;
+  setPrimaryTab("course");
   document.body.classList.remove("mobile-code-active");
   renderMap();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  animateScreen(mapScreen);
+  scrollToTop();
 }
 
 function openLesson(id) {
@@ -580,14 +615,31 @@ function openLesson(id) {
   state.last = activeLesson.id;
   saveState();
   mapScreen.hidden = true;
+  terminalScreen.hidden = true;
   lessonScreen.hidden = false;
+  setPrimaryTab("course");
   document.body.classList.remove("mobile-code-active");
   $("#mobile-lesson-tab").classList.add("active");
   $("#mobile-code-tab").classList.remove("active");
   $("#mobile-lesson-tab").setAttribute("aria-selected", "true");
   $("#mobile-code-tab").setAttribute("aria-selected", "false");
   renderLesson();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  animateScreen(lessonScreen);
+  scrollToTop();
+}
+
+function showTerminal() {
+  mapScreen.hidden = true;
+  lessonScreen.hidden = true;
+  terminalScreen.hidden = false;
+  activeLesson = null;
+  document.body.classList.remove("mobile-code-active");
+  setPrimaryTab("terminal");
+  playgroundEditor.value = localStorage.getItem(`${playgroundStoragePrefix}${activeProfileId}`) ?? defaultPlaygroundCode;
+  updatePlaygroundLineNumbers();
+  hideCompletions();
+  animateScreen(terminalScreen);
+  scrollToTop();
 }
 
 function renderLesson() {
@@ -935,6 +987,191 @@ function drawTraceStep() {
     : "Пока нет созданных переменных.";
 }
 
+const pythonCompletions = [
+  ["print", "()", "Показать результат на экране"],
+  ["input", "()", "Получить ответ от пользователя"],
+  ["int", "()", "Преобразовать значение в целое число"],
+  ["float", "()", "Преобразовать значение в дробное число"],
+  ["str", "()", "Преобразовать значение в текст"],
+  ["bool", "()", "Преобразовать значение в True или False"],
+  ["len", "()", "Узнать количество элементов"],
+  ["range", "()", "Создать последовательность чисел"],
+  ["enumerate", "()", "Перебирать элементы с номерами"],
+  ["zip", "()", "Перебирать коллекции вместе"],
+  ["sum", "()", "Сложить элементы коллекции"],
+  ["min", "()", "Найти наименьшее значение"],
+  ["max", "()", "Найти наибольшее значение"],
+  ["sorted", "()", "Получить отсортированную копию"],
+  ["round", "()", "Округлить число"],
+  ["abs", "()", "Получить модуль числа"],
+  ["type", "()", "Узнать тип значения"],
+  ["append", "()", "Добавить элемент в конец списка"],
+  ["if", "", "Начать условие"],
+  ["elif", "", "Добавить ещё одну ветку условия"],
+  ["else", "", "Добавить запасную ветку условия"],
+  ["for", "", "Начать цикл по элементам"],
+  ["while", "", "Повторять, пока условие истинно"],
+  ["def", "", "Создать функцию"],
+  ["return", "", "Вернуть результат из функции"],
+  ["class", "", "Создать класс"],
+  ["try", "", "Начать обработку ошибок"],
+  ["except", "", "Обработать возникшую ошибку"],
+  ["finally", "", "Выполнить код после обработки ошибки"],
+  ["raise", "", "Создать исключение"],
+  ["with", "", "Безопасно открыть ресурс"],
+  ["import", "", "Подключить модуль"],
+  ["from", "", "Импортировать часть модуля"],
+  ["as", "", "Задать короткое имя импорту"],
+  ["async", "", "Объявить асинхронную операцию"],
+  ["await", "", "Дождаться асинхронной операции"],
+  ["break", "", "Остановить цикл"],
+  ["continue", "", "Перейти к следующему шагу цикла"],
+  ["True", "", "Логическое значение: истина"],
+  ["False", "", "Логическое значение: ложь"],
+  ["None", "", "Отсутствие значения"]
+].map(([label, suffix, detail]) => ({ label, suffix, detail }));
+
+const pythonMethodCompletions = [
+  ["append", "()", "Добавить элемент в конец списка"],
+  ["extend", "()", "Добавить несколько элементов в список"],
+  ["insert", "()", "Вставить элемент по индексу"],
+  ["remove", "()", "Удалить элемент по значению"],
+  ["pop", "()", "Удалить и вернуть элемент"],
+  ["sort", "()", "Отсортировать список"],
+  ["split", "()", "Разделить строку на части"],
+  ["join", "()", "Объединить строки"],
+  ["replace", "()", "Заменить часть строки"],
+  ["strip", "()", "Убрать пробелы по краям строки"],
+  ["lower", "()", "Перевести текст в нижний регистр"],
+  ["upper", "()", "Перевести текст в верхний регистр"],
+  ["keys", "()", "Получить ключи словаря"],
+  ["values", "()", "Получить значения словаря"],
+  ["items", "()", "Получить пары ключ-значение"],
+  ["get", "()", "Безопасно получить значение по ключу"],
+  ["read", "()", "Прочитать содержимое файла"],
+  ["write", "()", "Записать данные в файл"]
+].map(([label, suffix, detail]) => ({ label, suffix, detail }));
+
+function hideCompletions() {
+  completionList.hidden = true;
+  completionList.replaceChildren();
+  completionOptions = [];
+  playgroundEditor.setAttribute("aria-expanded", "false");
+}
+
+function updateCompletions() {
+  if (playgroundEditor.selectionStart !== playgroundEditor.selectionEnd) {
+    hideCompletions();
+    return;
+  }
+  const cursor = playgroundEditor.selectionStart;
+  const beforeCursor = playgroundEditor.value.slice(0, cursor);
+  const methodContext = beforeCursor.match(/\.([A-Za-z_][A-Za-z0-9_]*)?$/);
+  const tokenMatch = beforeCursor.match(/[A-Za-z_][A-Za-z0-9_]*$/);
+  const prefix = methodContext ? (methodContext[1] || "") : (tokenMatch ? tokenMatch[0] : "");
+  if ((!methodContext && prefix.length < 2) || (methodContext && prefix.length < 1 && !beforeCursor.endsWith("."))) {
+    hideCompletions();
+    return;
+  }
+  const source = methodContext ? pythonMethodCompletions : pythonCompletions;
+  completionOptions = source.filter((item) => item.label.toLowerCase().startsWith(prefix.toLowerCase())).slice(0, 7);
+  if (!completionOptions.length) {
+    hideCompletions();
+    return;
+  }
+  completionStart = cursor - prefix.length;
+  activeCompletionIndex = 0;
+  completionList.innerHTML = completionOptions.map((item, index) => `<button type="button" class="completion-option${index === activeCompletionIndex ? " active" : ""}" role="option" aria-selected="${index === activeCompletionIndex}" data-completion="${index}">
+    <code>${escapeHtml(item.label)}</code><span>${escapeHtml(item.detail)}</span></button>`).join("");
+  completionList.hidden = false;
+  playgroundEditor.setAttribute("aria-expanded", "true");
+  completionList.querySelectorAll("[data-completion]").forEach((button) => {
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => acceptCompletion(Number(button.dataset.completion)));
+  });
+}
+
+function moveCompletionSelection(direction) {
+  activeCompletionIndex = (activeCompletionIndex + direction + completionOptions.length) % completionOptions.length;
+  completionList.querySelectorAll("[data-completion]").forEach((button, index) => {
+    const active = index === activeCompletionIndex;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+}
+
+function acceptCompletion(index) {
+  const item = completionOptions[index];
+  if (!item) return;
+  const insertion = `${item.label}${item.suffix}`;
+  const start = completionStart;
+  playgroundEditor.setRangeText(insertion, start, playgroundEditor.selectionStart, "end");
+  if (item.suffix === "()") {
+    const caret = start + item.label.length + 1;
+    playgroundEditor.setSelectionRange(caret, caret);
+  }
+  hideCompletions();
+  playgroundEditor.focus();
+  updatePlaygroundLineNumbers();
+  savePlaygroundDraft();
+}
+
+function playgroundDraftKey() {
+  return `${playgroundStoragePrefix}${activeProfileId}`;
+}
+
+function savePlaygroundDraft() {
+  localStorage.setItem(playgroundDraftKey(), playgroundEditor.value);
+}
+
+function updatePlaygroundLineNumbers() {
+  $("#playground-line-numbers").textContent = Array.from(
+    { length: playgroundEditor.value.split("\n").length },
+    (_, index) => index + 1
+  ).join("\n");
+}
+
+async function runPlaygroundCode() {
+  playgroundRunButton.disabled = true;
+  playgroundStatus.classList.remove("is-error");
+  playgroundStatus.textContent = "Запускаю Python...";
+  playgroundOutput.classList.remove("terminal-error");
+  hideCompletions();
+  try {
+    const result = await executePython(playgroundEditor.value, false);
+    if (result.error) {
+      playgroundOutput.classList.add("terminal-error");
+      playgroundOutput.textContent = pythonErrorInRussian(result.error);
+      playgroundStatus.textContent = "Ошибка — проверь код";
+      playgroundStatus.classList.add("is-error");
+      return;
+    }
+    playgroundOutput.textContent = result.output || "Код выполнен без вывода. Добавь print(), чтобы увидеть результат.";
+    playgroundStatus.textContent = "Выполнено";
+  } catch (error) {
+    playgroundOutput.classList.add("terminal-error");
+    playgroundOutput.textContent = error.message || String(error);
+    playgroundStatus.textContent = "Не удалось запустить Python";
+    playgroundStatus.classList.add("is-error");
+  } finally {
+    playgroundRunButton.disabled = false;
+    savePlaygroundDraft();
+  }
+}
+
+function exportPlaygroundCode() {
+  const file = new Blob([playgroundEditor.value], { type: "text/x-python;charset=utf-8" });
+  const url = URL.createObjectURL(file);
+  const download = document.createElement("a");
+  download.href = url;
+  download.download = "main.py";
+  document.body.append(download);
+  download.click();
+  download.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  playgroundStatus.textContent = "Файл main.py готов к скачиванию";
+}
+
 function nextLesson() {
   const index = allLessons.indexOf(activeLesson);
   if (index < allLessons.length - 1) openLesson(allLessons[index + 1].id);
@@ -955,6 +1192,8 @@ function finishLesson() {
 
 $("#continue-button").addEventListener("click", () => openLesson(state.last));
 $("#brand-home").addEventListener("click", (event) => { event.preventDefault(); showMap(); });
+$("#course-tab").addEventListener("click", showMap);
+$("#terminal-tab").addEventListener("click", showTerminal);
 $("#back-to-map").addEventListener("click", showMap);
 $("#next-top").addEventListener("click", nextLesson);
 $("#finish-lesson").addEventListener("click", finishLesson);
@@ -987,6 +1226,69 @@ editor.addEventListener("keydown", (event) => {
   }
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) runCode(false, false);
 });
+playgroundEditor.addEventListener("input", () => {
+  updatePlaygroundLineNumbers();
+  savePlaygroundDraft();
+  updateCompletions();
+});
+playgroundEditor.addEventListener("click", updateCompletions);
+playgroundEditor.addEventListener("scroll", () => {
+  $("#playground-line-numbers").scrollTop = playgroundEditor.scrollTop;
+});
+playgroundEditor.addEventListener("keyup", (event) => {
+  if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) updateCompletions();
+});
+playgroundEditor.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    runPlaygroundCode();
+    return;
+  }
+  if (!completionList.hidden && event.key === "ArrowDown") {
+    event.preventDefault();
+    moveCompletionSelection(1);
+    return;
+  }
+  if (!completionList.hidden && event.key === "ArrowUp") {
+    event.preventDefault();
+    moveCompletionSelection(-1);
+    return;
+  }
+  if (!completionList.hidden && (event.key === "Tab" || event.key === "Enter")) {
+    event.preventDefault();
+    acceptCompletion(activeCompletionIndex);
+    return;
+  }
+  if (event.key === "Escape" && !completionList.hidden) {
+    event.preventDefault();
+    hideCompletions();
+    return;
+  }
+  if (event.key === "Tab") {
+    event.preventDefault();
+    const start = playgroundEditor.selectionStart;
+    playgroundEditor.setRangeText("    ", start, playgroundEditor.selectionEnd, "end");
+    updatePlaygroundLineNumbers();
+    savePlaygroundDraft();
+    updateCompletions();
+  }
+});
+$("#run-playground").addEventListener("click", runPlaygroundCode);
+$("#clear-playground").addEventListener("click", () => {
+  playgroundOutput.classList.remove("terminal-error");
+  playgroundOutput.textContent = "Вывод очищен.";
+  playgroundStatus.classList.remove("is-error");
+  playgroundStatus.textContent = "Готов к запуску";
+});
+$("#reset-playground").addEventListener("click", () => {
+  playgroundEditor.value = defaultPlaygroundCode;
+  updatePlaygroundLineNumbers();
+  savePlaygroundDraft();
+  hideCompletions();
+  playgroundStatus.classList.remove("is-error");
+  playgroundStatus.textContent = "Пример кода восстановлен";
+});
+$("#export-code").addEventListener("click", exportPlaygroundCode);
 $("#profile-button").addEventListener("click", () => {
   renderProfiles();
   $("#profile-dialog").showModal();

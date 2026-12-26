@@ -30,6 +30,10 @@
         <button class="theme-button" id="theme-button" type="button" aria-label="Включить светлую тему">☀</button>
       </div>
     </header>
+    <nav class="primary-tabs" role="tablist" aria-label="Разделы PyLearn">
+      <button class="primary-tab active" id="course-tab" type="button" role="tab" aria-selected="true">Карта курса</button>
+      <button class="primary-tab" id="terminal-tab" type="button" role="tab" aria-selected="false">Терминал</button>
+    </nav>
 
     <section class="map-screen" id="map-screen">
       <div class="map-hero">
@@ -51,6 +55,37 @@
         <span class="map-count" id="map-count">0 уроков пройдено</span>
       </div>
       <div class="course-stages" id="course-stages"></div>
+    </section>
+    <section class="terminal-screen" id="terminal-screen" hidden>
+      <header class="terminal-page-heading">
+        <div><span class="eyebrow">СВОЯ ПРАКТИКА</span><h1>Терминал Python</h1><p>Пиши код, запускай его и сразу смотри результат. Черновик сохраняется в твоём профиле.</p></div>
+        <button class="export-button" id="export-code" type="button">⇩ <span>Экспорт .py</span></button>
+      </header>
+      <div class="playground-grid">
+        <section class="playground-panel">
+          <div class="playground-panel-heading">
+            <div><span class="file-indicator"></span><strong>Редактор · main.py</strong></div>
+            <button id="reset-playground" type="button" title="Вернуть пример кода">Сбросить</button>
+          </div>
+          <div class="playground-surface">
+            <div class="playground-surface-toolbar"><span>PYTHON 3 · БРАУЗЕРНАЯ СРЕДА</span><span id="playground-status">Готов к запуску</span></div>
+            <div class="completion-list" id="completion-list" role="listbox" aria-label="Подсказки Python" hidden></div>
+            <div class="playground-code-area">
+              <div class="playground-line-numbers" id="playground-line-numbers" aria-hidden="true">1</div>
+              <textarea id="playground-editor" aria-label="Редактор свободного кода Python" aria-autocomplete="list" aria-controls="completion-list" aria-expanded="false" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            </div>
+            <div class="playground-actions">
+              <button class="run-button" id="run-playground" type="button"><span>▶</span> Запустить код <kbd>Ctrl ↵</kbd></button>
+              <span>Tab — подсказка или отступ</span>
+            </div>
+          </div>
+        </section>
+        <section class="playground-output-panel">
+          <div class="playground-output-heading"><div><span class="terminal-prompt">›_</span><strong>Результат выполнения</strong></div><button id="clear-playground" type="button">Очистить</button></div>
+          <pre class="playground-output" id="playground-output" aria-live="polite">Здесь появится результат твоего кода.</pre>
+          <p class="playground-tip"><strong>Как это работает</strong><br>Python запускается прямо в браузере. В первый раз понадобится интернет, чтобы загрузить среду выполнения.</p>
+        </section>
+      </div>
     </section>
 
     <section class="lesson-screen" id="lesson-screen" hidden>
